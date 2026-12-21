@@ -82,7 +82,7 @@
       <h1>زاد فيديو</h1>
     </div>
   </header>
-  <p class="tag">اكتب فكرتك بجملة واحدة… وهتطلعلك فيديو جاهز بصوت مصري، تنزّله على جهازك.</p>
+  <p class="tag">اكتب فكرتك بجملة واحدة… والفيديو بيتعمل ويظهر هنا، وتنزّله على جهازك.</p>
 
   <!-- state: input -->
   <div id="s-input" class="card">
@@ -104,7 +104,7 @@
       </select>
     </div>
     <button id="go" class="btn">اعمل الفيديو</button>
-    <p class="hint">مجاني بالكامل · بدون تسجيل · الفيديو بياخد ٤–٦ دقايق</p>
+    <p class="hint">اكتب فكرتك ودوس «اعمل الفيديو» — هتفتح صفحة جيتهب تدوس فيها Submit، والفيديو يظهر في «فيديوهاتي» بعد ٥–٨ دقايق.</p>
   </div>
 
   <!-- state: progress -->
@@ -142,7 +142,7 @@
     <div style="color:var(--muted);font-size:12.5px;margin-bottom:12px">كل فيديو عملته، محفوظ على لينك ثابت</div>
     <div id="vlist"></div>
   </div>
-  <p class="hint">زاد فيديو · كل حاجة مجانية، مفيش حساب ولا مفتاح</p>
+  <p class="hint">الفكرة والفيديو بيبقوا ظاهرين في الريبو العام على جيتهب.</p>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -167,7 +167,7 @@ $('go').onclick = async () => {
       + encodeURIComponent(idea) + '&body=' + encodeURIComponent(body);
     window.open(url, '_blank');
     const n = $('ghnote'); n.classList.remove('hidden');
-    n.textContent = 'اتفتحت صفحة جيتهب — دوس Submit، والفيديو هيتعمل ويظهر تحت في «فيديوهاتي» في خلال ٤–٦ دقايق.';
+    n.textContent = 'اتفتحت صفحة جيتهب — دوس Submit، والفيديو هيتعمل ويظهر تحت في «فيديوهاتي» في خلال ٥–٨ دقايق.';
     return;
   }
   $('go').disabled = true;
