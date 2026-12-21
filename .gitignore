@@ -1,0 +1,5 @@
+node_modules/
+public/media/
+jobs/
+__pycache__/
+*.pyc
