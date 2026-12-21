@@ -1,0 +1,99 @@
+name: render
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: system deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core
+
+      - name: python deps
+        run: pip install --quiet edge-tts
+
+      - name: node deps
+        run: npm install --no-audit --no-fund
+
+      - name: arabic font
+        run: |
+          mkdir -p ~/.fonts
+          curl -sL -o ~/.fonts/Cairo.ttf 'https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf'
+          fc-cache -f > /dev/null
+
+      - name: render the video
+        env:
+          IDEA: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: python3 render_ci.py
+
+      - name: commit the video
+        env:
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "zad-video-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add videos videos.json last.json
+          git commit -m "video for #${ISSUE}" || echo "nothing to commit"
+          git push
+
+      - name: reply and close the issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const meta = JSON.parse(fs.readFileSync('last.json', 'utf8'));
+            const id = meta.video.split('/').pop().replace('.mp4', '');
+            const url = `https://${context.repo.owner}.github.io/${context.repo.repo}/videos/${id}.mp4`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `الفيديو جاهز (${meta.duration} ثانية): ${url}`
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number, state: 'closed'
+            });
+
+  deploy:
+    needs: render
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - id: deployment
+        uses: actions/deploy-pages@v4
