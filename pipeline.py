@@ -269,11 +269,26 @@ def _edge_tts(text, path, engine, log):
 SAFETY = (', cinematic photograph, shallow depth of field, warm natural light, no people, no text, '
           'no watermark, no logo; if any person appears they must be fully and modestly covered')
 
-def gen_image(prompt, path, seed, log):
+IMG_GAP = 46.0          # الخدمة المجانية: صورة واحدة كل 45 ثانية للشبكة الواحدة
+_next_ok = [0.0]
+
+def _retry_after(text):
+    m = re.search(r'[Rr]etry after (\d+)', text or '')
+    return int(m.group(1)) if m else 0
+
+def _img_pace(log):
+    wait = _next_ok[0] - time.time()
+    if wait > 0.5:
+        log(f'تهدئة {int(wait)} ثانية قبل الصورة الجاية (حد خدمة الصور المجانية)')
+        time.sleep(wait)
+    _next_ok[0] = time.time() + IMG_GAP
+
+def gen_image(prompt, path, seed, log, attempts=3):
     q = urllib.parse.quote(prompt + SAFETY)
     url = (f'https://image.pollinations.ai/prompt/{q}?width=768&height=768&nologo=true'
            f'&model=sana&seed={seed}')
-    for i in range(2):
+    for i in range(attempts):
+        _img_pace(log)
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
             with urllib.request.urlopen(req, timeout=95) as r:
@@ -281,10 +296,23 @@ def gen_image(prompt, path, seed, log):
             if len(data) > 8000 and data[:2] == b'\xff\xd8':
                 path.write_bytes(data)
                 return True
+            log(f'الصورة {seed} محاولة {i+1}: رد مش صورة ({len(data)} بايت)')
+            w = _retry_after(data.decode('utf-8', 'ignore'))
+            if w:
+                _next_ok[0] = max(_next_ok[0], time.time() + w)
         except Exception as e:
+            body = ''
+            if isinstance(e, urllib.error.HTTPError):
+                try:
+                    body = e.read().decode('utf-8', 'ignore')
+                except Exception:
+                    body = ''
+                w = _retry_after(body)
+                if w:
+                    _next_ok[0] = max(_next_ok[0], time.time() + w)
             log(f'الصورة {seed} محاولة {i+1}: {repr(e)[:90]}')
-        time.sleep(4 + i * 8)
     return False
+
 
 def local_bg(path, seed, accent, log):
     from PIL import Image, ImageDraw, ImageFilter
