@@ -56,32 +56,15 @@ IMG_SYS = 'انت مدير تصوير لفيديو قصير. بتختار صور
 
 IMG_TMPL = (
     'الجمل دي مشاهد فيديو بالترتيب:\n{lines}\n\n'
+    'دول المشاهد الجاهزة المسموحة (كلها لقطات قريبة لحاجات، من غير أي إنسان):\n{catalog}\n\n'
     'رجّع JSON بالشكل ده بالظبط:\n'
-    '{{"images":["english visual prompt"]}}\n\n'
+    '{{"picks":[1,2,3]}}\n\n'
     'قواعد:\n'
-    '- عدد البرومبتات = عدد الجمل، وبنفس الترتيب.\n'
-    '- كل برومبت إنجليزي قصير يوصف مكان أو حاجة أو ضوء قريب من معنى الجملة.\n'
-    '- الوصف لازم يكون **لقطة قريبة (close up / macro) لحاجة أو مادة أو تفصيلة** قريبة من معنى الجملة.\n'
-    '- ممنوع تمامًا: أى إنسان (ست، بنت، راجل، وش، إيد، ظل إنسان)، وأى مشهد واسع (شارع، ممر، باب، غرفة، مبنى، مدينة، ساحة، طريق، \n'
-    '  نهر، جبل، سماء واسعة، غابة، جمهور). لو الجملة عن مكان، اوصف حاجة صغيرة جواه بدل المكان كله.\n'
-    '- ممنوع أي كتابة أو لوجو أو علامة مائية.\n'
+    '- عدد الأرقام = عدد الجمل، وبنفس الترتيب.\n'
+    '- كل رقم اختار بيه أقرب مشهد من القايمة لمعنى الجملة (لقطة قريبة لحاجة أو مادة أو تفصيلة).\n'
+    '- ممنوع أي مشهد فيه إنسان أو مكان واسع. الأرقام من القايمة بس.\n'
     '- JSON صحيح بس.'
 )
-
-
-PERSON = re.compile(
-    r'\b(woman|women|girl|girls|lady|ladies|female|females|person|people|human|humans|'
-    r'man|men|boy|boys|child|children|kid|kids|face|faces|hand|hands|silhouette|'
-    r'crowd|figure|figures|model|shopper|shoppers|businessman|businesswoman|portrait|'
-    r'someone|somebody|worker|workers|customer|customers|owner|buyer|seller|'
-    r'family|friends|team|group of)\b', re.I)
-
-WIDE = re.compile(
-    r'\b(street|streets|corridor|hallway|alley|alleyway|road|roads|doorway|doorways|'
-    r'door|doors|gate|gates|room|rooms|hall|building|buildings|city|town|village|'
-    r'skyline|square|plaza|path|paths|tunnel|bridge|staircase|stairs|window view|'
-    r'landscape|horizon|forest|field|fields|beach|desert|mountain|mountains|valley|'
-    r'crowd|market|station|airport|platform|street view|wide shot|establishing shot)\b', re.I)
 
 
 SAFE_SCENES = [
@@ -128,38 +111,37 @@ SAFE_SCENES = [
 ]
 
 
-def safe_prompt(p, i):
-    """أي وصف فيه إنسان أو مشهد واسع يتبدل بلقطة قريبة آمنة."""
-    bad = bool(PERSON.search(p)) or bool(WIDE.search(p))
-    return SAFE_SCENES[i % len(SAFE_SCENES)] if bad else p
-
-
 def image_prompts(sents, log=print):
-    """برومبت صورة لكل جملة. لو الخدمة المجانية مش متاحة، نكمّل بصور جاهزة."""
+    """لقطة قريبة آمنة لكل جملة، مختارة من قايمة جاهزة (مفيش وصف حر = مفيش بشر)."""
+    catalog = '\n'.join(f'{i + 1}. {x}' for i, x in enumerate(SAFE_SCENES))
     try:
         body = {
             'model': 'openai-fast',
             'messages': [
                 {'role': 'system', 'content': IMG_SYS},
                 {'role': 'user', 'content': IMG_TMPL.format(
-                    lines='\n'.join(f'{i + 1}. {s}' for i, s in enumerate(sents)))},
+                    lines='\n'.join(f'{i + 1}. {s}' for i, s in enumerate(sents)),
+                    catalog=catalog)},
             ],
         }
         data = pipeline._post_llm(body, timeout=60)
         txt = data['choices'][0]['message']['content']
         js = pipeline.extract_json(txt) or {}
-        imgs = [str(x).strip() for x in (js.get('images') or []) if str(x).strip()]
-        if len(imgs) >= len(sents):
-            out = [safe_prompt(p, i) for i, p in enumerate(imgs[:len(sents)])]
-            changed = sum(1 for a, b in zip(out, imgs[:len(sents)]) if a != b)
-            if changed:
-                log(f'استبدلت {changed} وصف فيه إنسان بمشهد آمن')
-            log('صور المشاهد اتوصفت من النص')
+        picks = js.get('picks') or js.get('images') or []
+        out = []
+        for i, v in enumerate(picks[:len(sents)]):
+            try:
+                idx = int(v) - 1
+            except Exception:
+                idx = i
+            out.append(SAFE_SCENES[idx % len(SAFE_SCENES)])
+        if len(out) == len(sents):
+            log(f'اختارت {len(out)} لقطة قريبة من القايمة')
             return out
-        log(f'وصف الصور رجّع {len(imgs)} من {len(sents)} — هكمّل بصور جاهزة')
+        log(f'الاختيار رجّع {len(out)} من {len(sents)} — هكمّل بالتناوب')
     except Exception as e:
-        log(f'وصف الصور فشل: {repr(e)[:110]}')
-    return [pipeline.FALLBACK_IMAGES[i % len(pipeline.FALLBACK_IMAGES)] for i in range(len(sents))]
+        log(f'اختيار الصور فشل: {repr(e)[:110]}')
+    return [SAFE_SCENES[i % len(SAFE_SCENES)] for i in range(len(sents))]
 
 
 def parse(idea, body, log=print):
