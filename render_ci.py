@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import pipeline
+import textmode
 
 idea = (os.environ.get('IDEA') or '').strip()
 body = os.environ.get('ISSUE_BODY') or ''
@@ -13,14 +14,20 @@ m = re.search(r'voice:\s*(instinct|shakir|salma|hamed)', body)
 if m:
     voice = m.group(1)
 
+def log(x): print(x, flush=True)
+def progress(stage, pct, label): print(f'[{stage} {pct}%] {label}', flush=True)
+
+# وضع النص الكامل (صفحة test.html): كل جملة مشهد. بيرجع None لو ده مش وضع النص.
+fixed = textmode.parse(idea, body, log)
+if fixed:
+    idea = fixed['title']
+
 if not idea:
     print('no idea'); sys.exit(1)
 
 jid = 'v' + (issue or str(int(time.time())))
-def log(x): print(x, flush=True)
-def progress(stage, pct, label): print(f'[{stage} {pct}%] {label}', flush=True)
 
-meta = pipeline.build(jid, idea, log, progress, voice=voice)
+meta = pipeline.build(jid, idea, log, progress, voice=voice, fixed_script=fixed)
 
 videos_dir = ROOT / 'videos'
 videos_dir.mkdir(exist_ok=True)
