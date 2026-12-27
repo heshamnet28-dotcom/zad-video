@@ -61,9 +61,34 @@ IMG_TMPL = (
     'قواعد:\n'
     '- عدد البرومبتات = عدد الجمل، وبنفس الترتيب.\n'
     '- كل برومبت إنجليزي قصير يوصف مكان أو حاجة أو ضوء قريب من معنى الجملة.\n'
-    '- المشهد لازم يكون مكان أو حاجة أو ضوء، ومن غير أي إنسان خالص. ممنوع تمامًا أي ست أو بنت في الصورة. لو الشخص ضروري يبقى راجل متغطي ومن ضهره أو بعيد ومن غير وش. ومن غير أي كتابة أو لوجو أو علامة مائية.\n'
+    '- اوصف المكان أو الحاجة أو الضوء بس. ممنوع تذكر أي إنسان في الوصف خالص: لا ست، لا بنت، لا راجل، لا وش، لا إيد، لا أشخاص، لا ظل إنسان. ممنوع أي كتابة أو لوجو أو علامة مائية.\n'
     '- JSON صحيح بس.'
 )
+
+
+PERSON = re.compile(
+    r'\b(woman|women|girl|girls|lady|ladies|female|females|person|people|human|humans|'
+    r'man|men|boy|boys|child|children|kid|kids|face|faces|hand|hands|hands|silhouette|'
+    r'crowd|figure|figures|model|shopper|shoppers|businessman|businesswoman|portrait|'
+    r'someone|somebody|worker|workers|customer|customers|owner|buyer|seller)\b', re.I)
+
+SAFE_SCENES = [
+    'stack of gold bars on a dark wooden table, warm light, close up, no people',
+    'gold coins scattered on black velvet, soft light, macro, no people',
+    'empty city street at dawn, long shadows, no people',
+    'sunlight through a window onto an empty room wall, dust in the air, no people',
+    'an old brass balance scale on a wooden desk, side light, no people',
+    'gold jewelry laid out on dark cloth, warm spotlight, no people',
+    'a quiet empty corridor with warm lamps, depth, no people',
+    'stock market numbers on a screen in a dark room, blue light, no people',
+    'a hand of wheat in a field at sunset, shallow depth, no people',
+    'a wooden door slightly open with light coming through, no people',
+]
+
+
+def safe_prompt(p, i):
+    """لو الوصف فيه أي إنسان نستبدله بمشهد حاجة/مكان آمن."""
+    return p if not PERSON.search(p) else SAFE_SCENES[i % len(SAFE_SCENES)]
 
 
 def image_prompts(sents, log=print):
@@ -82,8 +107,12 @@ def image_prompts(sents, log=print):
         js = pipeline.extract_json(txt) or {}
         imgs = [str(x).strip() for x in (js.get('images') or []) if str(x).strip()]
         if len(imgs) >= len(sents):
+            out = [safe_prompt(p, i) for i, p in enumerate(imgs[:len(sents)])]
+            changed = sum(1 for a, b in zip(out, imgs[:len(sents)]) if a != b)
+            if changed:
+                log(f'استبدلت {changed} وصف فيه إنسان بمشهد آمن')
             log('صور المشاهد اتوصفت من النص')
-            return imgs[:len(sents)]
+            return out
         log(f'وصف الصور رجّع {len(imgs)} من {len(sents)} — هكمّل بصور جاهزة')
     except Exception as e:
         log(f'وصف الصور فشل: {repr(e)[:110]}')
