@@ -270,6 +270,9 @@ SAFETY = (', empty scene with no people, no women, no girls, no female figures; 
           'unavoidable it must be a man, fully clothed, seen from behind or far away, no faces; '
           'no text, no watermark, no logo, cinematic photograph, shallow depth of field, warm natural light')
 
+NEG = ('woman, women, girl, girls, female, females, lady, ladies, person, people, human, humans, '
+       'face, faces, hands, silhouette, figure, crowd, child, children, portrait, model')
+
 IMG_GAP = 46.0          # الخدمة المجانية: صورة واحدة كل 45 ثانية للشبكة الواحدة
 _next_ok = [0.0]
 
@@ -287,7 +290,7 @@ def _img_pace(log):
 def gen_image(prompt, path, seed, log, attempts=3):
     q = urllib.parse.quote(prompt + SAFETY)
     url = (f'https://image.pollinations.ai/prompt/{q}?width=768&height=768&nologo=true'
-           f'&model=sana&seed={seed}')
+           f'&model=sana&seed={seed}&negative_prompt={urllib.parse.quote(NEG)}')
     for i in range(attempts):
         _img_pace(log)
         try:
@@ -316,35 +319,80 @@ def gen_image(prompt, path, seed, log, attempts=3):
 
 
 def local_bg(path, seed, accent, log):
+    """خلفية مولّدة بالكود: نسيج داكن + زخرفة هندسية إسلامية خفيفة + تدرج دافئ. مفيش بشر خالص."""
+    import math
     from PIL import Image, ImageDraw, ImageFilter
     rnd = random.Random(seed)
     W = H = 768
-    img = Image.new('RGB', (W, H), (9, 13, 22))
-    d = ImageDraw.Draw(img)
+
     def hx(c):
-        c = c.lstrip('#')
-        return tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
+        c = (c or '#d4a94e').lstrip('#')
+        try:
+            return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+        except Exception:
+            return (212, 169, 78)
+
     base = hx(accent)
-    for _ in range(3):
-        col = tuple(min(255, int(v * rnd.uniform(0.42, 0.85))) for v in base)
-        r = rnd.randint(260, 460)
-        cx, cy = rnd.randint(0, W), rnd.randint(0, H)
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
-    img = img.filter(ImageFilter.GaussianBlur(95))
+    gold = (212, 175, 90)
+
+    tint = rnd.choice([(10, 12, 18), (8, 12, 20), (14, 11, 12), (9, 14, 16)])
+    img = Image.new('RGB', (W, H), tint)
     d = ImageDraw.Draw(img)
-    for _ in range(90):
-        x, y = rnd.randint(0, W), rnd.randint(0, H)
-        a = rnd.randint(0, 40)
-        d.ellipse([x, y, x + 2, y + 2], fill=(255, 255, 255, a))
-    # subtle vignette
+
+    for k in range(3):
+        f = rnd.uniform(0.16, 0.34)
+        col = tuple(int(v * f) for v in base)
+        r = rnd.randint(240, 430)
+        cx = rnd.randint(-60, W + 60)
+        cy = rnd.choice([rnd.randint(-40, 190), rnd.randint(H - 190, H + 40)])
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
+    img = img.filter(ImageFilter.GaussianBlur(110))
+
+    pat = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    dp = ImageDraw.Draw(pat)
+    step = rnd.choice([112, 128, 144])
+    off = rnd.randint(0, step)
+    rad = int(step * 0.46)
+    alpha = rnd.randint(34, 52)
+    line = gold + (alpha,)
+    for gy in range(-step, H + step, step):
+        for gx in range(-step, W + step, step):
+            cx = gx + off + (step // 2 if (gy // step) % 2 else 0)
+            cy = gy + off
+            for rot in (0, 45):
+                pts = []
+                for i in range(4):
+                    a = math.radians(rot + i * 90)
+                    pts.append((cx + rad * math.cos(a), cy + rad * math.sin(a)))
+                dp.polygon(pts, outline=line, width=2)
+            dp.ellipse([cx - rad * 0.28, cy - rad * 0.28, cx + rad * 0.28, cy + rad * 0.28],
+                       outline=gold + (max(12, alpha - 8),), width=2)
+    pat = pat.filter(ImageFilter.GaussianBlur(0.6))
+    img = Image.alpha_composite(img.convert('RGBA'), pat).convert('RGB')
+
+    noise = Image.effect_noise((W, H), 22).convert('L')
+    img = Image.composite(img, img.point(lambda v: min(255, v + 8)), noise)
+
+    shade = Image.new('L', (W, H), 0)
+    ds = ImageDraw.Draw(shade)
+    ds.ellipse([-W * 0.15, H * 0.30, W * 1.15, H * 1.05], fill=120)
+    shade = shade.filter(ImageFilter.GaussianBlur(120))
+    dark = Image.new('RGB', (W, H), (6, 8, 13))
+    img = Image.composite(img, dark, Image.eval(shade, lambda v: 255 - v))
+
     v = Image.new('L', (W, H), 0)
     dv = ImageDraw.Draw(v)
-    dv.ellipse([-W * 0.3, -H * 0.3, W * 1.3, H * 1.3], fill=135)
-    v = v.filter(ImageFilter.GaussianBlur(140))
-    dark = Image.new('RGB', (W, H), (4, 6, 12))
-    img = Image.composite(img, dark, v)
-    img.save(path, quality=88)
-    log('استخدمت خلفية داخلية بدل صورة الشبكة')
+    dv.ellipse([-W * 0.25, -H * 0.25, W * 1.25, H * 1.25], fill=140)
+    v = v.filter(ImageFilter.GaussianBlur(150))
+    dark2 = Image.new('RGB', (W, H), (4, 6, 12))
+    img = Image.composite(img, dark2, v)
+
+    dg = ImageDraw.Draw(img)
+    dg.line([(int(W * 0.12), int(H * 0.885)), (int(W * 0.88), int(H * 0.885))],
+            fill=tuple(int(v * 0.75) for v in gold), width=3)
+    img.save(path, quality=90)
+    log('خلفية مولّدة بالكود (من غير صور ولا بشر)')
+
 
 # ---------- build ----------
 def build(job_id, idea, log, progress, voice='instinct', fixed_script=None):
@@ -378,6 +426,11 @@ def build(job_id, idea, log, progress, voice='instinct', fixed_script=None):
     imgs = []
     for i, s in enumerate(scenes):
         p = pub / f'i{i}.jpg'
+        if s.get('bg') == 'local':
+            local_bg(p, seed0 + i, accent, log)
+            imgs.append(p)
+            progress('visuals', 34 + int(24 * (i + 1) / n), f'بيعمل الخلفيات {i+1}/{n}')
+            continue
         prompt = s['image'] or FALLBACK_IMAGES[i % len(FALLBACK_IMAGES)]
         ok = gen_image(prompt, p, seed0 + i * 7, log)
         if not ok:
