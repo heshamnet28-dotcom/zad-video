@@ -340,7 +340,7 @@ def local_bg(path, seed, accent, log):
     d = ImageDraw.Draw(img)
 
     for k in range(3):
-        f = rnd.uniform(0.16, 0.34)
+        f = rnd.uniform(0.26, 0.46)
         col = tuple(int(v * f) for v in base)
         r = rnd.randint(240, 430)
         cx = rnd.randint(-60, W + 60)
@@ -375,7 +375,7 @@ def local_bg(path, seed, accent, log):
 
     shade = Image.new('L', (W, H), 0)
     ds = ImageDraw.Draw(shade)
-    ds.ellipse([-W * 0.15, H * 0.30, W * 1.15, H * 1.05], fill=120)
+    ds.ellipse([-W * 0.15, H * 0.42, W * 1.15, H * 1.05], fill=95)
     shade = shade.filter(ImageFilter.GaussianBlur(120))
     dark = Image.new('RGB', (W, H), (6, 8, 13))
     img = Image.composite(img, dark, Image.eval(shade, lambda v: 255 - v))
