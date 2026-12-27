@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070A12">
+<title>زاد فيديو — نسخة تجربة: نص كامل لكل مشهد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070A12; --card:#0E1626; --line:#1D2740; --accent:#E9B44C; --accent2:#F6D089;
+    --text:#F6F8FB; --muted:#8E9BB2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:'Cairo',-apple-system,'Noto Sans Arabic',system-ui,sans-serif}
+  body{min-height:100dvh;background:
+    radial-gradient(900px 420px at 50% -8%, rgba(233,180,76,.16), transparent 62%),
+    radial-gradient(700px 500px at 100% 100%, rgba(80,120,255,.10), transparent 60%), var(--bg)}
+  .wrap{max-width:560px;margin:0 auto;padding:22px 18px 40px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,var(--accent),#B8842B);
+    display:grid;place-items:center;font-weight:900;font-size:19px;color:#1A1206;box-shadow:0 6px 20px rgba(233,180,76,.25)}
+  h1{font-size:21px;margin:0;font-weight:900;letter-spacing:-.2px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;color:#0B1220;background:var(--accent2);
+    border-radius:999px;padding:3px 9px;margin-inline-start:8px;vertical-align:middle}
+  .tag{color:var(--muted);font-size:13px;margin:0 0 22px 0;line-height:1.6}
+  .card{background:linear-gradient(180deg,rgba(20,29,48,.92),rgba(12,19,33,.92));border:1px solid var(--line);
+    border-radius:22px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  label{display:block;font-size:14px;font-weight:700;margin-bottom:10px;color:#DCE3EF}
+  textarea,input[type=text]{width:100%;background:#0A1120;border:1px solid var(--line);
+    border-radius:16px;color:var(--text);padding:14px 15px;font-family:inherit;font-size:16px;line-height:1.8;outline:none}
+  textarea{min-height:230px;resize:vertical}
+  input[type=text]{font-size:15px;padding:12px 14px}
+  textarea:focus,input[type=text]:focus{border-color:rgba(233,180,76,.55);box-shadow:0 0 0 4px rgba(233,180,76,.10)}
+  .btn{width:100%;margin-top:18px;border:0;border-radius:16px;padding:17px;font-family:inherit;font-size:17px;
+    font-weight:900;color:#1A1206;background:linear-gradient(180deg,var(--accent2),var(--accent));
+    box-shadow:0 10px 28px rgba(233,180,76,.22);cursor:pointer}
+  .btn:disabled{opacity:.55;box-shadow:none}
+  .voicerow{display:flex;align-items:center;gap:10px;margin-top:14px;background:#0A1120;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .voicerow label{font-size:13.5px;color:#B9C5D8;white-space:nowrap;margin:0}
+  select{flex:1;background:transparent;border:0;color:var(--text);font-family:inherit;font-size:14.5px;font-weight:700;outline:none}
+  select option{background:#0E1626;color:#F6F8FB}
+  .note{background:rgba(233,180,76,.10);border:1px solid rgba(233,180,76,.30);color:#F4D48A;border-radius:12px;padding:10px 12px;font-size:12.5px;margin-top:12px;line-height:1.7}
+  .hint{color:var(--muted);font-size:12px;text-align:center;margin-top:14px;line-height:1.7}
+  .scenes{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .scenes .head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:#B9C5D8;font-weight:700}
+  .scenes .head span{color:var(--accent);font-weight:900}
+  .scene{display:flex;gap:8px;align-items:flex-start;margin-top:9px;font-size:13px;color:#B9C5D8;line-height:1.7}
+  .scene i{flex:0 0 auto;width:20px;height:20px;border-radius:6px;background:#152037;color:var(--accent);
+    font-style:normal;font-size:11px;font-weight:900;display:grid;place-items:center;margin-top:2px}
+  .err{background:rgba(255,90,90,.10);border:1px solid rgba(255,90,90,.35);color:#FFB4B4;
+    border-radius:14px;padding:12px 14px;font-size:13.5px;margin-top:14px;line-height:1.7}
+  .hidden{display:none!important}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#16233A;border:1px solid var(--line);
+    color:#DCE3EF;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .3s}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">ز</div>
+    <div>
+      <h1>زاد فيديو<span class="badge">نسخة تجربة</span></h1>
+    </div>
+  </header>
+  <p class="tag">الصق النص كامل — كل جملة تطلع مشهد لوحده بصورة وصوت.</p>
+
+  <div class="card">
+    <label for="text">النص</label>
+    <textarea id="text" placeholder="مثال:
+الصبر مش إنك تستنى… الصبر إنك تكمّل.
+كل خطوة صغيرة بتحسب.
+اللي بيصبر النهاردة، بيلاقي نتيجة بكرة."></textarea>
+
+    <div class="scenes hidden" id="scenesbox">
+      <div class="head">المشاهد <span id="scenecount"></span></div>
+      <div id="scenelist"></div>
+    </div>
+
+    <div style="margin-top:14px">
+      <label for="title">عنوان الفيديو (اختياري)</label>
+      <input type="text" id="title" placeholder="لو سيبته فاضي، هيتاخد من أول جملة">
+    </div>
+
+    <div class="voicerow">
+      <label for="voice">الصوت</label>
+      <select id="voice">
+        <option value="instinct" selected>صوت إنستنكت (الافتراضي)</option>
+        <option value="shakir">صوت مصري رجالي</option>
+        <option value="salma">صوت مصري نسائي</option>
+        <option value="hamed">صوت عربي فصيح</option>
+      </select>
+    </div>
+
+    <button id="go" class="btn">اعمل الفيديو</button>
+    <p class="hint">دوس «اعمل الفيديو» — هتفتح صفحة جيتهب تدوس فيها Submit، والفيديو يظهر تحت في «فيديوهاتي» بعد ٥–٨ دقايق.</p>
+    <div id="ghnote" class="note hidden"></div>
+  </div>
+
+  <div id="err" class="err hidden"></div>
+
+  <div id="videos" class="card hidden" style="margin-top:18px">
+    <div style="font-size:15px;font-weight:900;margin-bottom:4px">فيديوهاتي</div>
+    <div style="color:var(--muted);font-size:12.5px;margin-bottom:12px">كل فيديو عملته، محفوظ على لينك ثابت</div>
+    <div id="vlist"></div>
+  </div>
+  <p class="hint">الفكرة والفيديو بيبقوا ظاهرين في الريبو العام على جيتهب.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const GH = {owner: 'heshamnet28-dotcom', repo: 'zad-video'};
+const $ = (id) => document.getElementById(id);
+const MAX_SCENES = 20;
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+
+// نفس تقسيم السيرفر تقريبًا: سطر سطر، وبعدين على علامات آخر الجملة
+function splitScenes(text){
+  const out=[];
+  const clean = (s)=>s.replace(/^[-*•·–—]+\s*/,'').replace(/^\(?\d{1,2}[\.\)]\s*/,'').trim();
+  text.split(/\r?\n/).forEach(line=>{
+    const l = clean(line);
+    if(!l) return;
+    l.split(/[.!?؟…؛]+/).forEach(p=>{
+      const s = p.trim();
+      if(s.length>2) out.push(s);
+    });
+  });
+  return out;
+}
+
+function renderScenes(){
+  const sents = splitScenes($('text').value);
+  const box = $('scenesbox'), list = $('scenelist');
+  list.innerHTML='';
+  if(!sents.length){ box.classList.add('hidden'); return; }
+  const shown = sents.slice(0, MAX_SCENES);
+  $('scenecount').textContent = shown.length + ' مشهد';
+  shown.forEach((s,i)=>{
+    const d=document.createElement('div'); d.className='scene';
+    const n=document.createElement('i'); n.textContent=i+1;
+    const t=document.createElement('div'); t.textContent = s.length>110 ? s.slice(0,108)+'…' : s;
+    d.appendChild(n); d.appendChild(t); list.appendChild(d);
+  });
+  if(sents.length>MAX_SCENES){
+    const d=document.createElement('div'); d.className='scene';
+    d.style.color='#F4D48A';
+    d.textContent = 'النص أطول من ' + MAX_SCENES + ' جملة — الفيديو هياخد أول ' + MAX_SCENES + ' بس.';
+    list.appendChild(d);
+  }
+  box.classList.remove('hidden');
+}
+$('text').addEventListener('input', renderScenes);
+
+$('go').onclick = () => {
+  const text = $('text').value.trim();
+  const sents = splitScenes(text);
+  if(sents.length < 1){ toast('الصق النص الأول'); return; }
+  if(sents.length === 1 && text.length < 12){ toast('النص قصير جدًا'); return; }
+  if(text.length > 5000){ $('err').textContent = 'النص طويل جدًا على صفحة جيتهب — قسّمه أو اختصره.'; $('err').classList.remove('hidden'); return; }
+  $('err').classList.add('hidden');
+
+  const title = $('title').value.trim() || sents[0].slice(0,60);
+  const body = 'mode: text\nvoice: ' + $('voice').value
+    + ($('title').value.trim() ? '\ntitle: ' + $('title').value.trim() : '')
+    + '\n--\n' + text;
+  const url = 'https://github.com/' + GH.owner + '/' + GH.repo + '/issues/new?title='
+    + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+  window.open(url, '_blank');
+  const n = $('ghnote'); n.classList.remove('hidden');
+  n.textContent = 'اتفتحت صفحة جيتهب — دوس Submit، والفيديو هيتعمل ويظهر تحت في «فيديوهاتي» في خلال ٥–٨ دقايق.';
+};
+
+async function loadVideos(){
+  try{
+    const r = await fetch('videos.json?t=' + Date.now());
+    if(!r.ok) return;
+    const d = await r.json();
+    const vs = (d.videos||[]).slice(0,12);
+    if(!vs.length) return;
+    const box = $('vlist'); box.innerHTML = '';
+    vs.forEach(v=>{
+      const a = document.createElement('a');
+      a.href = v.file; a.style.cssText = 'display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 2px;border-top:1px solid var(--line);color:inherit;text-decoration:none';
+      const t = document.createElement('span');
+      t.textContent = v.title || v.idea;
+      t.style.cssText = 'font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      const m = document.createElement('span');
+      m.textContent = (v.duration?v.duration+'ث · ':'') + (v.at||'');
+      m.style.cssText = 'color:var(--muted);font-size:11.5px;white-space:nowrap';
+      a.appendChild(t); a.appendChild(m); box.appendChild(a);
+    });
+    $('videos').classList.remove('hidden');
+  }catch(e){}
+}
+loadVideos();
+</script>
+</body>
+</html>
