@@ -97,7 +97,7 @@ SAFE_SCENES = [
     'a rusty iron chain on concrete, macro, no people',
     'old iron nails scattered on wood, macro, no people',
     'worn hand tools on a workbench, warm light, macro, no people',
-    'an antique mirror reflecting warm light, macro, no people',
+    'a stack of old coins on a wooden shelf, warm light, macro, no people',
     'an ink pen resting on paper, macro, no people',
     'yellowed book pages close up, warm light, macro, no people',
     'an old clock face with roman numerals, macro, no people',
