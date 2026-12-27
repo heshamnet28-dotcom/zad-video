@@ -61,34 +61,77 @@ IMG_TMPL = (
     'قواعد:\n'
     '- عدد البرومبتات = عدد الجمل، وبنفس الترتيب.\n'
     '- كل برومبت إنجليزي قصير يوصف مكان أو حاجة أو ضوء قريب من معنى الجملة.\n'
-    '- اوصف المكان أو الحاجة أو الضوء بس. ممنوع تذكر أي إنسان في الوصف خالص: لا ست، لا بنت، لا راجل، لا وش، لا إيد، لا أشخاص، لا ظل إنسان. ممنوع أي كتابة أو لوجو أو علامة مائية.\n'
+    '- الوصف لازم يكون **لقطة قريبة (close up / macro) لحاجة أو مادة أو تفصيلة** قريبة من معنى الجملة.\n'
+    '- ممنوع تمامًا: أى إنسان (ست، بنت، راجل، وش، إيد، ظل إنسان)، وأى مشهد واسع (شارع، ممر، باب، غرفة، مبنى، مدينة، ساحة، طريق، \n'
+    '  نهر، جبل، سماء واسعة، غابة، جمهور). لو الجملة عن مكان، اوصف حاجة صغيرة جواه بدل المكان كله.\n'
+    '- ممنوع أي كتابة أو لوجو أو علامة مائية.\n'
     '- JSON صحيح بس.'
 )
 
 
 PERSON = re.compile(
     r'\b(woman|women|girl|girls|lady|ladies|female|females|person|people|human|humans|'
-    r'man|men|boy|boys|child|children|kid|kids|face|faces|hand|hands|hands|silhouette|'
+    r'man|men|boy|boys|child|children|kid|kids|face|faces|hand|hands|silhouette|'
     r'crowd|figure|figures|model|shopper|shoppers|businessman|businesswoman|portrait|'
-    r'someone|somebody|worker|workers|customer|customers|owner|buyer|seller)\b', re.I)
+    r'someone|somebody|worker|workers|customer|customers|owner|buyer|seller|'
+    r'family|friends|team|group of)\b', re.I)
+
+WIDE = re.compile(
+    r'\b(street|streets|corridor|hallway|alley|alleyway|road|roads|doorway|doorways|'
+    r'door|doors|gate|gates|room|rooms|hall|building|buildings|city|town|village|'
+    r'skyline|square|plaza|path|paths|tunnel|bridge|staircase|stairs|window view|'
+    r'landscape|horizon|forest|field|fields|beach|desert|mountain|mountains|valley|'
+    r'crowd|market|station|airport|platform|street view|wide shot|establishing shot)\b', re.I)
+
 
 SAFE_SCENES = [
-    'stack of gold bars on a dark wooden table, warm light, close up, no people',
-    'gold coins scattered on black velvet, soft light, macro, no people',
-    'empty city street at dawn, long shadows, no people',
-    'sunlight through a window onto an empty room wall, dust in the air, no people',
-    'an old brass balance scale on a wooden desk, side light, no people',
-    'gold jewelry laid out on dark cloth, warm spotlight, no people',
-    'a quiet empty corridor with warm lamps, depth, no people',
-    'stock market numbers on a screen in a dark room, blue light, no people',
-    'a hand of wheat in a field at sunset, shallow depth, no people',
-    'a wooden door slightly open with light coming through, no people',
+    'stack of gold bars on dark wood, warm light, macro, no people',
+    'gold coins spilling across black velvet, macro, no people',
+    'a single gold ring on dark cloth, spotlight, macro, no people',
+    'an old brass balance scale close up, side light, no people',
+    'a jeweller loupe next to gold chains, macro, no people',
+    'a worn leather wallet open on a table, macro, no people',
+    'a paper ledger with handwritten numbers, warm light, macro, no people',
+    'a burning candle next to an old book, macro, no people',
+    'a brass key on dark stone, macro, no people',
+    'an old padlock close up, rust and light, macro, no people',
+    'a green seedling in dark soil, macro, no people',
+    'water drops on a green leaf, macro, no people',
+    'a hand of wheat against dark background, macro, no people',
+    'folded linen fabric texture, warm light, macro, no people',
+    'an old mechanical watch face close up, macro, no people',
+    'coins piled in a glass jar, macro, no people',
+    'a calculator and receipts on a desk, warm light, macro, no people',
+    'a stock chart glowing on a dark screen, macro, no people',
+    'a glass of tea with steam, warm light, macro, no people',
+    'roasted coffee beans close up, macro, no people',
+    'fresh bread crust close up, warm light, macro, no people',
+    'coarse salt crystals on dark slate, macro, no people',
+    'honey dripping from a wooden dipper, macro, no people',
+    'golden olive oil in a glass bottle, backlight, macro, no people',
+    'a spool of thread with a needle, macro, no people',
+    'thick rope coiled on stone, macro, no people',
+    'a rusty iron chain on concrete, macro, no people',
+    'old iron nails scattered on wood, macro, no people',
+    'worn hand tools on a workbench, warm light, macro, no people',
+    'an antique mirror reflecting warm light, macro, no people',
+    'an ink pen resting on paper, macro, no people',
+    'yellowed book pages close up, warm light, macro, no people',
+    'an old clock face with roman numerals, macro, no people',
+    'a compass on a wooden table, macro, no people',
+    'rough gemstones on dark cloth, spotlight, macro, no people',
+    'rain running down a window pane, backlit, macro, no people',
+    'sunlight falling on a textured wall, dust in the air, macro, no people',
+    'a stack of old newspapers tied with string, macro, no people',
+    'dry cracked earth close up, warm light, macro, no people',
+    'gold dust in a small glass vial, macro, no people',
 ]
 
 
 def safe_prompt(p, i):
-    """لو الوصف فيه أي إنسان نستبدله بمشهد حاجة/مكان آمن."""
-    return p if not PERSON.search(p) else SAFE_SCENES[i % len(SAFE_SCENES)]
+    """أي وصف فيه إنسان أو مشهد واسع يتبدل بلقطة قريبة آمنة."""
+    bad = bool(PERSON.search(p)) or bool(WIDE.search(p))
+    return SAFE_SCENES[i % len(SAFE_SCENES)] if bad else p
 
 
 def image_prompts(sents, log=print):
