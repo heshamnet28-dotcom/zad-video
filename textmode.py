@@ -171,6 +171,6 @@ def parse(idea, body, log=print):
         title = sents[0][:48]
     log(f'وضع النص: {len(sents)} جملة، كل جملة مشهد لوحدها')
 
-    imgs = image_prompts(sents, log)
-    scenes = [{'text': s, 'image': imgs[i], 'source': ''} for i, s in enumerate(sents)]
+    log('وضع النص: خلفيات مولّدة بالكود — مفيش صور ولا بشر')
+    scenes = [{'text': s, 'image': '', 'source': '', 'bg': 'local'} for i, s in enumerate(sents)]
     return {'title': title[:70], 'scenes': scenes}
