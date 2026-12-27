@@ -79,6 +79,7 @@
     <div class="scenes hidden" id="scenesbox">
       <div class="head">المشاهد <span id="scenecount"></span></div>
       <div id="scenelist"></div>
+      <div id="est" style="margin-top:10px;font-size:12.5px;color:var(--accent)"></div>
     </div>
 
     <div style="margin-top:14px">
@@ -97,7 +98,7 @@
     </div>
 
     <button id="go" class="btn">اعمل الفيديو</button>
-    <p class="hint">دوس «اعمل الفيديو» — هتفتح صفحة جيتهب تدوس فيها Submit، والفيديو يظهر تحت في «فيديوهاتي» بعد ٥–٨ دقايق.</p>
+    <p class="hint">دوس «اعمل الفيديو» — هتفتح صفحة جيتهب تدوس فيها Submit، والفيديو يظهر تحت في «فيديوهاتي» لما يخلص.</p>
     <div id="ghnote" class="note hidden"></div>
   </div>
 
@@ -140,6 +141,8 @@ function renderScenes(){
   if(!sents.length){ box.classList.add('hidden'); return; }
   const shown = sents.slice(0, MAX_SCENES);
   $('scenecount').textContent = shown.length + ' مشهد';
+  const mins = Math.max(2, Math.round(shown.length * 0.9 + 0.5));
+  $('est').textContent = 'المدة المتوقعة حوالي ' + mins + ' دقيقة (كل مشهد بياخد صورته وصوته لوحده).';
   shown.forEach((s,i)=>{
     const d=document.createElement('div'); d.className='scene';
     const n=document.createElement('i'); n.textContent=i+1;
@@ -172,7 +175,7 @@ $('go').onclick = () => {
     + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
   window.open(url, '_blank');
   const n = $('ghnote'); n.classList.remove('hidden');
-  n.textContent = 'اتفتحت صفحة جيتهب — دوس Submit، والفيديو هيتعمل ويظهر تحت في «فيديوهاتي» في خلال ٥–٨ دقايق.';
+  n.textContent = 'اتفتحت صفحة جيتهب — دوس Submit، والفيديو هيتعمل ويظهر تحت في «فيديوهاتي» لما يخلص.';
 };
 
 async function loadVideos(){
