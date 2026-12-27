@@ -266,8 +266,9 @@ def _edge_tts(text, path, engine, log):
     return False
 
 # ---------- images ----------
-SAFETY = (', cinematic photograph, shallow depth of field, warm natural light, no people, no text, '
-          'no watermark, no logo; if any person appears they must be fully and modestly covered')
+SAFETY = (', empty scene with no people, no women, no girls, no female figures; if a person is '
+          'unavoidable it must be a man, fully clothed, seen from behind or far away, no faces; '
+          'no text, no watermark, no logo, cinematic photograph, shallow depth of field, warm natural light')
 
 IMG_GAP = 46.0          # الخدمة المجانية: صورة واحدة كل 45 ثانية للشبكة الواحدة
 _next_ok = [0.0]
