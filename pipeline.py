@@ -395,7 +395,43 @@ def local_bg(path, seed, accent, log):
 
 
 # ---------- build ----------
-def build(job_id, idea, log, progress, voice='instinct', fixed_script=None):
+def _build_template(job_id, script, log, progress):
+    """قالب الموشن جرافيك: كروت زجاجية + عدّاد، من غير صور ومن غير تعليق صوتي."""
+    import template as tpl
+
+    jobdir = JOBS / job_id
+    jobdir.mkdir(parents=True, exist_ok=True)
+    pub = PUB / 'media' / job_id
+    pub.mkdir(parents=True, exist_ok=True)
+
+    title = script.get('title') or ''
+    specs = tpl.plan([s['text'] for s in script['scenes']], title)
+    if not specs:
+        raise RuntimeError('مفيش جمل تتعمل مشاهد')
+    log(f'قالب الموشن: {len(specs)} مشهد')
+    progress('render', 66, 'بيرندر الفيديو بقالب الموشن')
+    final = pub / 'video.mp4'
+    info = tpl.render_script(specs, final, title=title, workdir=jobdir / 'tpl',
+                             log=log, progress=progress)
+    meta = {
+        'voice': None,
+        'voice_label': 'من غير تعليق صوتي',
+        'voice_note': 'الفيديو بقالب الموشن — الصوت بيتضاف بعدين يدويًا',
+        'title': title,
+        'accent': 'gold',
+        'style': 'template',
+        'scenes': [{'text': sp['text'], 'source': ''} for sp in specs],
+        'duration': info['duration'],
+        'video': f'/v/{job_id}.mp4',
+        'size_mb': round(final.stat().st_size / 1048576, 1),
+    }
+    (jobdir / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return meta
+
+
+def build(job_id, idea, log, progress, voice='instinct', fixed_script=None, style='images'):
+    if style == 'template':
+        return _build_template(job_id, fixed_script, log, progress)
     jobdir = JOBS / job_id
     jobdir.mkdir(parents=True, exist_ok=True)
     pub = PUB / 'media' / job_id
@@ -512,3 +548,4 @@ def build(job_id, idea, log, progress, voice='instinct', fixed_script=None):
     }
     (jobdir / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return meta
+

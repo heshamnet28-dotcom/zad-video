@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070A12">
-<title>زاد فيديو — نسخة تجربة: نص كامل لكل مشهد</title>
+<title>زاد فيديو — نسخة تجربة: نص كامل، قالب موشن جرافيك</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@
       <h1>زاد فيديو<span class="badge">نسخة تجربة</span></h1>
     </div>
   </header>
-  <p class="tag">الصق النص كامل — كل جملة تطلع مشهد لوحده بصورة وصوت.</p>
+  <p class="tag">الصق النص كامل — كل جملة تطلع مشهد موشن جرافيك لوحده (كارت زجاجي + عدّاد للأرقام). الفيديو من غير تعليق صوتي.</p>
 
   <div class="card">
     <label for="text">النص</label>
@@ -87,18 +87,8 @@
       <input type="text" id="title" placeholder="لو سيبته فاضي، هيتاخد من أول جملة">
     </div>
 
-    <div class="voicerow">
-      <label for="voice">الصوت</label>
-      <select id="voice">
-        <option value="instinct" selected>صوت إنستنكت (الافتراضي)</option>
-        <option value="shakir">صوت مصري رجالي</option>
-        <option value="salma">صوت مصري نسائي</option>
-        <option value="hamed">صوت عربي فصيح</option>
-      </select>
-    </div>
-
     <button id="go" class="btn">اعمل الفيديو</button>
-    <p class="hint">دوس «اعمل الفيديو» — هتفتح صفحة جيتهب تدوس فيها Submit، والفيديو يظهر تحت في «فيديوهاتي» لما يخلص.</p>
+    <p class="hint">دوس «اعمل الفيديو» — هتفتح صفحة جيتهب تدوس فيها Submit، والفيديو يظهر تحت في «فيديوهاتي» لما يخلص (حوالي ٤ ثواني لكل مشهد).</p>
     <div id="ghnote" class="note hidden"></div>
   </div>
 
@@ -141,8 +131,8 @@ function renderScenes(){
   if(!sents.length){ box.classList.add('hidden'); return; }
   const shown = sents.slice(0, MAX_SCENES);
   $('scenecount').textContent = shown.length + ' مشهد';
-  const mins = Math.max(2, Math.round(shown.length * 0.9 + 0.5));
-  $('est').textContent = 'المدة المتوقعة حوالي ' + mins + ' دقيقة (كل مشهد بياخد صورته وصوته لوحده).';
+  const secs = Math.round(shown.length * 4.4 + 4);
+  $('est').textContent = 'المدة المتوقعة حوالي ' + secs + ' ثانية (كل جملة مشهد موشن لوحده، والرندر بياخد دقيقة-دقيقتين).';
   shown.forEach((s,i)=>{
     const d=document.createElement('div'); d.className='scene';
     const n=document.createElement('i'); n.textContent=i+1;
@@ -168,7 +158,7 @@ $('go').onclick = () => {
   $('err').classList.add('hidden');
 
   const title = $('title').value.trim() || sents[0].slice(0,60);
-  const body = 'mode: text\nvoice: ' + $('voice').value
+  const body = 'mode: text\nstyle: template'
     + ($('title').value.trim() ? '\ntitle: ' + $('title').value.trim() : '')
     + '\n--\n' + text;
   const url = 'https://github.com/' + GH.owner + '/' + GH.repo + '/issues/new?title='
@@ -180,7 +170,7 @@ $('go').onclick = () => {
 
 async function loadVideos(){
   try{
-    const r = await fetch('videos.json?t=' + Date.now());
+    const r = await fetch('videos_test.json?t=' + Date.now());
     if(!r.ok) return;
     const d = await r.json();
     const vs = (d.videos||[]).slice(0,12);

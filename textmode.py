@@ -10,6 +10,7 @@ import pipeline
 MAX_SCENES = 20
 MAX_CHARS = 130
 MARK = re.compile(r'^\s*mode\s*:\s*text\s*$', re.I | re.M)
+STYLE = re.compile(r'^\s*style\s*:\s*(\w+)\s*$', re.I | re.M)
 
 
 def _clean(line):
@@ -157,6 +158,13 @@ def parse(idea, body, log=print):
         title = m.group(1).strip()
         text = text[:m.start()] + text[m.end():]
     text = re.sub(r'^\s*voice\s*:\s*.+$', '', text, count=1, flags=re.I | re.M)
+    style = 'template'
+    m = STYLE.search(text)
+    if m:
+        style = m.group(1).strip().lower()
+        text = STYLE.sub('', text, count=1)
+    if style not in ('template', 'images'):
+        style = 'template'
     text = re.sub(r'^\s*--+\s*$', '', text, count=1, flags=re.M)
 
     sents = sentences(text)
@@ -171,6 +179,10 @@ def parse(idea, body, log=print):
         title = sents[0][:48]
     log(f'وضع النص: {len(sents)} جملة، كل جملة مشهد لوحدها')
 
-    log('وضع النص: خلفيات مولّدة بالكود — مفيش صور ولا بشر')
-    scenes = [{'text': s, 'image': '', 'source': '', 'bg': 'local'} for i, s in enumerate(sents)]
-    return {'title': title[:70], 'scenes': scenes}
+    if style == 'template':
+        log('وضع النص: قالب الموشن (كروت زجاجية + عدّاد) — مفيش صور ولا بشر ولا صوت')
+        scenes = [{'text': s, 'image': '', 'source': ''} for s in sents]
+    else:
+        log('وضع النص: خلفيات مولّدة بالكود — مفيش صور ولا بشر')
+        scenes = [{'text': s, 'image': '', 'source': '', 'bg': 'local'} for s in sents]
+    return {'title': title[:70], 'scenes': scenes, 'style': style}
