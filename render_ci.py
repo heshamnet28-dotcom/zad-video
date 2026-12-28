@@ -19,7 +19,7 @@ def progress(stage, pct, label): print(f'[{stage} {pct}%] {label}', flush=True)
 
 # وضع النص الكامل (صفحة test.html): كل جملة مشهد. بيرجع None لو ده مش وضع النص.
 fixed = textmode.parse(idea, body, log)
-style = (fixed or {}).get('style') or 'template'
+style = (fixed or {}).get('style') or ('template' if fixed else 'images')
 if fixed:
     idea = fixed['title']
 
